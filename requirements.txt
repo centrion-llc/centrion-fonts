@@ -1,0 +1,4 @@
+fonttools[woff]>=4.55,<5
+brotli>=1.1,<2
+skia-pathops>=0.9,<1
+ufoLib2>=0.16,<1

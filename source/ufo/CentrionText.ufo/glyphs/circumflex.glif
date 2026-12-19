@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="circumflex" format="2">
+  <advance width="360"/>
+  <unicode hex="02C6"/>
+  <outline>
+    <contour>
+      <point x="111" y="567" type="line"/>
+      <point x="107" y="564"/>
+      <point x="98" y="561"/>
+      <point x="89" y="561"/>
+      <point x="80" y="566"/>
+      <point x="74" y="573"/>
+      <point x="71" y="582"/>
+      <point x="71" y="591"/>
+      <point x="76" y="600"/>
+      <point x="79" y="603" type="qcurve"/>
+      <point x="164" y="678" type="line"/>
+      <point x="167" y="681"/>
+      <point x="176" y="684"/>
+      <point x="184" y="684"/>
+      <point x="193" y="681"/>
+      <point x="196" y="678" type="qcurve"/>
+      <point x="281" y="603" type="line"/>
+      <point x="284" y="600"/>
+      <point x="289" y="591"/>
+      <point x="289" y="582"/>
+      <point x="286" y="573"/>
+      <point x="280" y="566"/>
+      <point x="271" y="561"/>
+      <point x="262" y="561"/>
+      <point x="253" y="564"/>
+      <point x="249" y="567" type="qcurve"/>
+      <point x="180" y="628" type="line"/>
+    </contour>
+  </outline>
+</glyph>

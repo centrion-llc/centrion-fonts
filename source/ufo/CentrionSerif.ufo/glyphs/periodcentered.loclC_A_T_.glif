@@ -1,0 +1,29 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<glyph name="periodcentered.loclCAT" format="2">
+  <advance width="220"/>
+  <unicode hex="00B7"/>
+  <outline>
+    <contour>
+      <point x="129" y="300" type="line"/>
+      <point x="129" y="294"/>
+      <point x="125" y="284"/>
+      <point x="116" y="275"/>
+      <point x="106" y="271"/>
+      <point x="94" y="271"/>
+      <point x="84" y="275"/>
+      <point x="75" y="284"/>
+      <point x="71" y="294"/>
+      <point x="71" y="300" type="qcurve"/>
+      <point x="71" y="301" type="line"/>
+      <point x="71" y="307"/>
+      <point x="75" y="317"/>
+      <point x="84" y="326"/>
+      <point x="94" y="330"/>
+      <point x="106" y="330"/>
+      <point x="116" y="326"/>
+      <point x="125" y="317"/>
+      <point x="129" y="307"/>
+      <point x="129" y="301" type="qcurve"/>
+    </contour>
+  </outline>
+</glyph>
