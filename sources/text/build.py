@@ -1,19 +1,16 @@
 """Build Centrion Text from the adjacent Display family."""
 from pathlib import Path
-import math
+import sys
 import pathops
 from fontTools.ttLib import TTFont
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
-ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "centrionserif/CentrionSerif-Regular.ttf"
-OUT = ROOT / "CentrionText"
 
 
-def main():
-    font = TTFont(SOURCE)
+def main(source, out):
+    font = TTFont(source)
     glyph_set = font.getGlyphSet()
     glyf = font["glyf"]
     hmtx = font["hmtx"].metrics
@@ -51,9 +48,9 @@ def main():
                           rec.platformID, rec.platEncID, rec.langID)
     font["OS/2"].usWeightClass = 400
     font["head"].fontRevision = 1.001
-    OUT.mkdir(exist_ok=True)
-    ttf = OUT / "CentrionText-Regular.ttf"
-    woff = OUT / "CentrionText-Regular.woff2"
+    out.mkdir(parents=True, exist_ok=True)
+    ttf = out / "CentrionText-Regular.ttf"
+    woff = out / "CentrionText-Regular.woff2"
     font.save(ttf)
     font.flavor = "woff2"
     font.save(woff)
@@ -64,4 +61,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(Path(sys.argv[1]), Path(sys.argv[2]))

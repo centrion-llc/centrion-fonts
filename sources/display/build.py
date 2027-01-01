@@ -1,5 +1,6 @@
-"""Build TTF and WOFF2 from editable SVG glyphs; run with font/.venv/bin/python."""
+"""Build TTF and WOFF2 from editable SVG glyphs into the supplied directory."""
 from pathlib import Path
+import sys
 import json
 import xml.etree.ElementTree as ET
 from fontTools.fontBuilder import FontBuilder
@@ -16,14 +17,14 @@ from fontTools.ttLib.tables._k_e_r_n import KernTable_format_0
 
 ROOT = Path(__file__).resolve().parent
 CHARS = "".join(dict.fromkeys("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789çğıİöşüÇĞİÖŞÜ.,-:;/|!?()-_"))
-OUT = ROOT / "dist"
+
 
 
 def name(ch):
     return UV2AGL.get(ord(ch), f"uni{ord(ch):04X}")
 
 
-def main():
+def main(out):
     spacing = json.loads((ROOT / "spacing.json").read_text(encoding="utf-8"))
     pairs = json.loads((ROOT / "kerning.json").read_text(encoding="utf-8"))
     glyphs = {}
@@ -99,9 +100,9 @@ def main():
     sub.version, sub.coverage, sub.kernTable = 0, 1, kern
     table.kernTables = [sub]
     font["kern"] = table
-    OUT.mkdir(exist_ok=True)
-    ttf = OUT / "CentrionSerif-Regular.ttf"
-    woff = OUT / "CentrionSerif-Regular.woff2"
+    out.mkdir(parents=True, exist_ok=True)
+    ttf = out / "CentrionSerif-Regular.ttf"
+    woff = out / "CentrionSerif-Regular.woff2"
     font.save(ttf)
     font.flavor = "woff2"
     font.save(woff)
@@ -116,4 +117,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(Path(sys.argv[1]))

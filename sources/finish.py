@@ -1,16 +1,15 @@
 """Apply project metadata and export editable UFO sources."""
 from pathlib import Path
-import shutil, unicodedata
+import unicodedata
 from fontTools.ttLib import TTFont
 from fontTools.pens.boundsPen import BoundsPen
 from ufoLib2 import Font
 from extend import MARKS
 
-ROOT = Path(__file__).resolve().parents[1]
 COPYRIGHT = "Copyright 2026 The Centrion Project Authors (https://github.com/centrion-llc/centrion-fonts)"
 LICENSE = "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org"
 
-def finish(path):
+def finish(path, ufo_dir=None):
     with TTFont(path) as f:
         import pathops
         from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -68,6 +67,8 @@ def finish(path):
     with TTFont(path) as f:
         f.flavor="woff2"
         f.save(path.with_suffix(".woff2"))
+    if ufo_dir is None:
+        return
     with TTFont(path) as f:
         ufo=Font()
         n=f["name"]
@@ -125,15 +126,16 @@ def finish(path):
         fea.extend(f"sub {d} by {d}.tf;" for d in digits)
         fea.append("} tnum;")
         ufo.features.text="\n".join(fea)+"\n"
-        out=ROOT/"source/ufo"/(family.replace(" ","")+".ufo")
+        out=ufo_dir/(family.replace(" ","")+".ufo")
         out.parent.mkdir(parents=True,exist_ok=True)
         if out.exists():
-            shutil.rmtree(out)
+            raise FileExistsError(out)
         ufo.save(out)
 
-def run():
-    for path in (ROOT/"centrionserif/CentrionSerif-Regular.ttf", ROOT/"centriontext/CentrionText-Regular.ttf"):
-        finish(path)
-
 if __name__ == "__main__":
-    run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("font", type=Path)
+    parser.add_argument("--ufo-dir", type=Path)
+    args = parser.parse_args()
+    finish(args.font, args.ufo_dir)
