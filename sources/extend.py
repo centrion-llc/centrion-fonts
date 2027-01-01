@@ -1,5 +1,6 @@
 """Add Latin Core accents and symbols to a Centrion TTF."""
 from pathlib import Path
+import math
 import sys, unicodedata
 import pathops
 from fontTools.agl import toUnicode
@@ -101,18 +102,23 @@ def main(src, dest):
     def union(a, b):
         return pathops.op(a, b, pathops.PathOp.UNION, clockwise=True)
 
-    def add(ch, name, path, advance):
+    def add_unencoded(name, path, advance):
+        if name in hmtx:
+            raise ValueError(f"Duplicate glyph: {name}")
         path = pathops.simplify(path, clockwise=True)
         path.convertConicsToQuads()
         pen = TTGlyphPen(None)
         path.draw(Cu2QuPen(pen, 0.75))
         g = pen.glyph()
         g.recalcBounds(glyf)
-        if name in hmtx:
-            name = f'uni{ord(ch):04X}'
         glyf[name] = g
         hmtx[name] = (advance, getattr(g, 'xMin', 0))
         order.append(name)
+
+    def add(ch, name, path, advance):
+        if name in hmtx:
+            name = f'uni{ord(ch):04X}'
+        add_unencoded(name, path, advance)
         cmap[ord(ch)] = name
 
     entries = [n for n in (HERE/'GF_Latin_Core.txt').read_text().splitlines()
@@ -125,7 +131,18 @@ def main(src, dest):
         nfd = unicodedata.normalize('NFD', ch)
         if len(nfd) == 2 and ord(nfd[0]) in cmap and nfd[1] in MARKS:
             letter, mark = nfd
-            if letter == 'i' and 0x131 in cmap:
+            if ch == 'į':
+                # Preserve the dot on standalone iogonek. Retain the former
+                # dotless outline for use before an above mark.
+                dotless = base('ı')
+                bp = BoundsPen(None)
+                glyf[cmap[0x131]].draw(bp, glyf)
+                x0, y0, x1, y1 = bp.bounds
+                ogonek = transformed(stroke(MARKS['\u0328'], stroke_width),
+                                     (1, 0, 0, 1, x1 - 28, y0 + 4))
+                add_unencoded("iogonek.dotless", union(dotless, ogonek),
+                              hmtx[cmap[0x131]][0])
+            elif letter == 'i' and 0x131 in cmap:
                 letter = 'ı'
             p = base(letter)
             bp = BoundsPen(None)
@@ -228,6 +245,21 @@ def main(src, dest):
             add(ch,name,transformed(stroke(MARKS[spacing_marks[ch]],stroke_width),(1,0,0,1,180,550)),360)
             continue
         print('Unmapped', name, repr(ch))
+    if 0x25CC not in cmap:
+        # Reuse the design's period as the dots of the combining-mark guide.
+        period = base('.')
+        bounds = BoundsPen(None)
+        glyf[cmap[ord('.')]].draw(bounds, glyf)
+        x0, y0, x1, y1 = bounds.bounds
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        circle = pathops.Path()
+        for i in range(12):
+            angle = 2 * math.pi * i / 12
+            x = 260 + 165 * math.cos(angle)
+            y = 250 + 190 * math.sin(angle)
+            dot = transformed(period, (.45, 0, 0, .45, x - .45 * cx, y - .45 * cy))
+            circle = union(circle, dot)
+        add("\u25cc", "uni25CC", circle, 520)
     for table in f['cmap'].tables:
         if table.isUnicode():
             table.cmap.update({cp:n for cp,n in cmap.items() if cp <= 0xFFFF or table.format == 12})
@@ -255,10 +287,18 @@ def main(src, dest):
         features.append(f"markClass {mark} <anchor 0 0> @TOP;")
     for mark in bottom_marks:
         features.append(f"markClass {mark} <anchor 0 0> @BOTTOM;")
+    features.append("@Above = [" + " ".join(top_marks) + "];")
+    features.append("@Below = [" + " ".join(bottom_marks) + "];")
+    features.append("feature ccmp {")
+    for source, target in (("i", cmap[0x131]), ("j", cmap[0x237]),
+                           (cmap[0x12f], "iogonek.dotless")):
+        features.append(f"sub {source}' @Above by {target};")
+        features.append(f"sub {source}' @Below @Above by {target};")
+    features.append("} ccmp;")
     features.append("feature mark {")
-    for cp, name in sorted(cmap.items()):
+    for cp, name in list(sorted(cmap.items())) + [(0x131, "iogonek.dotless")]:
         ch=chr(cp)
-        if not ch.isalpha() or not unicodedata.name(ch,'').startswith('LATIN'):
+        if cp != 0x25CC and (not ch.isalpha() or not unicodedata.name(ch,'').startswith('LATIN')):
             continue
         bp=BoundsPen(None)
         glyf[name].draw(bp,glyf)

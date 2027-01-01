@@ -61,8 +61,19 @@ def finish(path, ufo_dir=None):
         if "STAT" not in f:
             buildStatTable(f, [
                 {"tag":"wght","name":"Weight","values":[{"value":400,"name":"Regular","flags":2}]},
-                {"tag":"ital","name":"Italic","values":[{"value":0,"name":"Roman","flags":2}]}
+                {"tag":"ital","name":"Italic","values":[{"value":0,"linkedValue":1,"name":"Roman","flags":2}]}
             ])
+        if "meta" not in f:
+            f["meta"] = newTable("meta")
+        # Both designs are Latin-script typefaces.
+        f["meta"].data.update({"dlng": "Latn", "slng": "Latn"})
+        # Enable smart dropout control without changing glyph outlines.
+        from fontTools.ttLib.tables.ttProgram import Program
+        if "prep" not in f:
+            f["prep"] = newTable("prep")
+            f["prep"].program = Program()
+            f["prep"].program.fromBytecode(bytes.fromhex("B8 01 FF 85 B0 04 8D"))
+            f["maxp"].maxStackElements = max(f["maxp"].maxStackElements, 1)
         f.save(path)
     with TTFont(path) as f:
         f.flavor="woff2"
@@ -109,10 +120,18 @@ def finish(path, ufo_dir=None):
             fea.append(f"markClass {name} <anchor 0 0> @TOP;")
         for name in bottom:
             fea.append(f"markClass {name} <anchor 0 0> @BOTTOM;")
+        fea.append("@Above = [" + " ".join(top) + "];")
+        fea.append("@Below = [" + " ".join(bottom) + "];")
+        fea.append("feature ccmp {")
+        for source, target in (("i", cmap[0x131]), ("j", cmap[0x237]),
+                               (cmap[0x12f], "iogonek.dotless")):
+            fea.append(f"sub {source}' @Above by {target};")
+            fea.append(f"sub {source}' @Below @Above by {target};")
+        fea.append("} ccmp;")
         fea.append("feature mark {")
-        for cp,name in sorted(cmap.items()):
+        for cp,name in list(sorted(cmap.items())) + [(0x131, "iogonek.dotless")]:
             ch=chr(cp)
-            if not ch.isalpha() or not unicodedata.name(ch,'').startswith('LATIN'):
+            if cp != 0x25cc and (not ch.isalpha() or not unicodedata.name(ch,'').startswith('LATIN')):
                 continue
             bp=BoundsPen(None)
             glyphset[name].draw(bp)
